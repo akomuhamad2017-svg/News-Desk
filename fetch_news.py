@@ -1,0 +1,130 @@
+import json, re, html, os, urllib.request, urllib.parse
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone, timedelta
+from email.utils import parsedate_to_datetime
+
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"}
+KEEP = timedelta(days=3)
+MAX_ITEMS = 2500
+PER_SOURCE = 40
+LANG = {"en": ("en-US", "US", "US:en"), "ar": ("ar", "IQ", "IQ:ar")}
+
+
+def get(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20) as r:
+        return r.read()
+
+
+def clean(t):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t or ""))).strip()
+
+
+def to_dt(s):
+    if not s:
+        return None
+    s = s.strip()
+    try:
+        d = parsedate_to_datetime(s)
+    except Exception:
+        try:
+            d = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        except Exception:
+            return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    return d.astimezone(timezone.utc)
+
+
+def child(el, *names):
+    for c in el:
+        if c.tag.split("}")[-1] in names:
+            return c
+    return None
+
+
+def parse_xml(data, strip_suffix=False):
+    out = []
+    for el in ET.fromstring(data).iter():
+        if el.tag.split("}")[-1] not in ("item", "entry"):
+            continue
+        t, l = child(el, "title"), child(el, "link")
+        d = child(el, "pubDate", "published", "updated", "date")
+        title = clean(t.text if t is not None else "")
+        link = (l.get("href") or l.text or "").strip() if l is not None else ""
+        if strip_suffix and " - " in title:
+            title = title.rsplit(" - ", 1)[0]
+        if title and link:
+            out.append((title, link, to_dt(d.text if d is not None else None)))
+    return out[:PER_SOURCE]
+
+
+def parse_telegram(channel):
+    page = get(f"https://t.me/s/{channel}").decode("utf-8", "ignore")
+    out = []
+    for chunk in page.split("tgme_widget_message_wrap")[1:]:
+        m = re.search(r'tgme_widget_message_text[^>]*>(.*?)</div>', chunk, re.S)
+        u = re.search(r'href="(https://t\.me/[^"/]+/\d+)"', chunk)
+        d = re.search(r'<time[^>]*datetime="([^"]+)"', chunk)
+        if m and u:
+            text = clean(re.sub(r"<br\s*/?>", " ", m.group(1)))[:220]
+            out.append((text, u.group(1), to_dt(d.group(1)) if d else None))
+    return out[-PER_SOURCE:]
+
+
+def load(f):
+    tries = []
+    if f.get("telegram"):
+        tries.append(lambda: parse_telegram(f["telegram"]))
+    if f.get("rss"):
+        tries.append(lambda: parse_xml(get(f["rss"])))
+    if f.get("site"):
+        h, g, c = LANG[f.get("lang", "en")]
+        q = urllib.parse.quote(f"site:{f['site']} when:2d")
+        url = f"https://news.google.com/rss/search?q={q}&hl={h}&gl={g}&ceid={c}"
+        tries.append(lambda: parse_xml(get(url), True))
+    for t in tries:
+        try:
+            r = t()
+            if r:
+                return f, r
+        except Exception:
+            pass
+    return f, None
+
+
+def main():
+    now = datetime.now(timezone.utc)
+    feeds = json.load(open("feeds.json", encoding="utf-8"))
+    items = {}
+    if os.path.exists("news.json"):
+        try:
+            items = {i["u"]: i for i in json.load(open("news.json", encoding="utf-8"))["items"]}
+        except Exception:
+            pass
+    failed = []
+    with ThreadPoolExecutor(12) as ex:
+        for f, res in ex.map(load, feeds):
+            if not res:
+                failed.append(f["name"])
+                continue
+            for title, link, dt in res:
+                if link in items:
+                    continue
+                dt = min(dt or now, now)
+                items[link] = {"t": title, "u": link, "s": f["name"], "c": f["cat"], "d": dt.isoformat()}
+    seen, out = set(), []
+    for i in sorted(items.values(), key=lambda x: datetime.fromisoformat(x["d"]), reverse=True):
+        if datetime.fromisoformat(i["d"]) < now - KEEP:
+            continue
+        k = re.sub(r"\W+", " ", i["t"].lower())[:90]
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(i)
+    with open("news.json", "w", encoding="utf-8") as fh:
+        json.dump({"updated": now.isoformat(), "failed": failed, "items": out[:MAX_ITEMS]}, fh, ensure_ascii=False)
+    print(len(out), "items. failed:", failed)
+
+
+main()

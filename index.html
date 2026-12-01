@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مێزی هەواڵ</title>
+<style>
+:root{--bg:#eceff3;--panel:#fff;--ink:#14202b;--mute:#5d6b78;--line:#d8dee5;--acc:#0b5d7a;--new:#c4372b;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f151b;--panel:#17202a;--ink:#e8edf1;--mute:#93a1ad;--line:#27323d;--acc:#5bb4d3;--new:#ff7a6b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Naskh Arabic","Noto Sans Arabic",Tahoma,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 0}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h1{margin:0;font-size:20px}
+#stat{font-size:12px;color:var(--mute)}
+#q{width:100%;margin:8px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px}
+nav button{flex:none;border:0;background:none;color:var(--mute);font:inherit;font-size:15px;padding:6px 12px;border-bottom:3px solid transparent;cursor:pointer}
+nav button[aria-pressed=true]{color:var(--acc);border-bottom-color:var(--acc);font-weight:700}
+#newbar{padding:8px 14px;font-size:14px;color:var(--new);background:var(--panel);border-bottom:1px solid var(--line)}
+.it{display:block;padding:12px 14px;background:var(--panel);border-bottom:1px solid var(--line);border-inline-start:4px solid transparent;color:inherit;text-decoration:none}
+.it.new{border-inline-start-color:var(--new)}
+.it:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.meta{display:flex;gap:10px;font-size:13px;color:var(--mute)}
+.src{color:var(--acc);font-weight:700}
+.tt{font-size:17px;font-weight:600;line-height:1.55;margin-top:2px;text-align:start;max-width:70ch}
+.empty{padding:32px 16px;color:var(--mute);text-align:center}
+main{padding-bottom:env(safe-area-inset-bottom,0px)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>مێزی هەواڵ</h1><span id="stat">دەخوێنرێتەوە…</span></div>
+  <input id="q" type="search" placeholder="گەڕان لە ناونیشان و سەرچاوە">
+  <nav id="tabs"></nav>
+</header>
+<div id="newbar" hidden></div>
+<main id="list"></main>
+<script>
+const CATS=[["all","هەمووی"],["kurdistan","کوردستان"],["iraq","عێراق"],["world","جیهان"],["analysis","شیکاری"],["official","فەرمی"],["agency","ئاژانس"]];
+let items=[],cat="all",last=0;
+try{last=+localStorage.getItem("lv")||0;localStorage.setItem("lv",Date.now())}catch(e){}
+const $=id=>document.getElementById(id);
+function ago(ms){const m=Math.round((Date.now()-ms)/6e4);if(m<1)return"ئێستا";if(m<60)return m+" خولەک لەمەوپێش";const h=Math.floor(m/60);if(h<24)return h+" کاتژمێر لەمەوپێش";return new Date(ms).toLocaleDateString("en-GB")}
+function tabs(){$("tabs").replaceChildren(...CATS.map(([k,l])=>{const b=document.createElement("button");b.textContent=l;b.setAttribute("aria-pressed",k===cat);b.onclick=()=>{cat=k;tabs();render()};return b}))}
+function render(){
+  const s=$("q").value.trim().toLowerCase();
+  const v=items.filter(i=>(cat==="all"||i.c===cat)&&(!s||(i.t+" "+i.s).toLowerCase().includes(s)));
+  const box=$("list");box.replaceChildren();
+  if(!v.length){const e=document.createElement("div");e.className="empty";e.textContent="هیچ هەواڵێک نەدۆزرایەوە.";box.append(e);return}
+  v.slice(0,300).forEach(i=>{
+    const a=document.createElement("a");a.className="it"+(last&&i.ms>last?" new":"");a.href=i.u;a.target="_blank";a.rel="noopener";
+    const m=document.createElement("div");m.className="meta";
+    const s1=document.createElement("span");s1.className="src";s1.textContent=i.s;
+    const s2=document.createElement("span");s2.textContent=ago(i.ms);m.append(s1,s2);
+    const t=document.createElement("div");t.className="tt";t.dir="auto";t.textContent=i.t;
+    a.append(m,t);box.append(a);
+  });
+}
+async function load(){
+  try{
+    const j=await (await fetch("news.json?"+Date.now())).json();
+    items=j.items.map(i=>({...i,ms:Date.parse(i.d)}));
+    $("stat").textContent="نوێکرایەوە "+ago(Date.parse(j.updated));
+    const n=last?items.filter(i=>i.ms>last).length:0;
+    $("newbar").hidden=!n;$("newbar").textContent=n+" هەواڵی نوێ لە دوا سەردانتەوە";
+    render();
+  }catch(e){$("stat").textContent="خوێندنەوە سەرکەوتوو نەبوو"}
+}
+$("q").oninput=render;tabs();load();setInterval(load,180000);
+</script>
+</body>
+</html>
