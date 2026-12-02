@@ -9,6 +9,7 @@ KEEP = timedelta(days=3)
 MAX_ITEMS = 2500
 PER_SOURCE = 40
 LANG = {"en": ("en-US", "US", "US:en"), "ar": ("ar", "IQ", "IQ:ar")}
+COMMON = ["/feed", "/feed/", "/rss", "/rss.xml", "/rss/", "/index.xml", "/feeds/posts/default"]
 
 
 def get(url):
@@ -72,59 +73,112 @@ def parse_telegram(channel):
     return out[-PER_SOURCE:]
 
 
+def scrape(base, page):
+    host = urllib.parse.urlparse(base).netloc.replace("www.", "")
+    out, seen = [], set()
+    for m in re.finditer(r'<a\s[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', page, re.S | re.I):
+        link = urllib.parse.urljoin(base, html.unescape(m.group(1))).split("#")[0]
+        text = clean(m.group(2))
+        p = urllib.parse.urlparse(link)
+        if host not in p.netloc or len(text) < 25 or len(p.path) < 12 or link in seen:
+            continue
+        seen.add(link)
+        out.append((text, link, None))
+    return out[:PER_SOURCE]
+
+
+def discover(site):
+    base = "https://" + site.split("/")[0]
+    page, urls = "", []
+    try:
+        page = get(base).decode("utf-8", "ignore")
+        for m in re.finditer(r'<link[^>]+type=["\']application/(?:rss|atom)\+xml["\'][^>]*>', page, re.I):
+            h = re.search(r'href=["\']([^"\']+)', m.group(0))
+            if h:
+                urls.append(urllib.parse.urljoin(base, html.unescape(h.group(1))))
+    except Exception:
+        pass
+    urls += [base + p for p in COMMON]
+    for u in urls[:8]:
+        try:
+            r = parse_xml(get(u))
+            if r:
+                return r, False
+        except Exception:
+            pass
+    return (scrape(base, page) if page else []), True
+
+
 def load(f):
     tries = []
     if f.get("telegram"):
-        tries.append(lambda: parse_telegram(f["telegram"]))
+        tries.append(lambda: (parse_telegram(f["telegram"]), False))
     if f.get("rss"):
-        tries.append(lambda: parse_xml(get(f["rss"])))
+        tries.append(lambda: (parse_xml(get(f["rss"])), False))
     if f.get("site"):
         h, g, c = LANG[f.get("lang", "en")]
         q = urllib.parse.quote(f"site:{f['site']} when:2d")
         url = f"https://news.google.com/rss/search?q={q}&hl={h}&gl={g}&ceid={c}"
-        tries.append(lambda: parse_xml(get(url), True))
+        tries.append(lambda: (parse_xml(get(url), True), False))
+        tries.append(lambda: discover(f["site"]))
     for t in tries:
         try:
-            r = t()
+            r, scraped = t()
             if r:
-                return f, r
+                return f, r, scraped
         except Exception:
             pass
-    return f, None
+    return f, None, False
 
 
 def main():
     now = datetime.now(timezone.utc)
     feeds = json.load(open("feeds.json", encoding="utf-8"))
-    items = {}
+    old = {}
     if os.path.exists("news.json"):
         try:
-            items = {i["u"]: i for i in json.load(open("news.json", encoding="utf-8"))["items"]}
+            old = json.load(open("news.json", encoding="utf-8"))
         except Exception:
             pass
+    items = {i["u"]: i for i in old.get("items", [])}
+    seen = dict.fromkeys(old.get("seen", []))
+    seeded = set(old.get("seeded", []))
     failed = []
     with ThreadPoolExecutor(12) as ex:
-        for f, res in ex.map(load, feeds):
+        for f, res, scraped in ex.map(load, feeds):
             if not res:
                 failed.append(f["name"])
                 continue
+            first = f["name"] not in seeded
+            if scraped:
+                seeded.add(f["name"])
             for title, link, dt in res:
                 if link in items:
                     continue
+                if scraped:
+                    if link in seen:
+                        continue
+                    seen[link] = 1
+                    if first:
+                        continue
+                    dt = now
                 dt = min(dt or now, now)
                 items[link] = {"t": title, "u": link, "s": f["name"], "c": f["cat"], "d": dt.isoformat()}
-    seen, out = set(), []
+    out, keys = [], set()
     for i in sorted(items.values(), key=lambda x: datetime.fromisoformat(x["d"]), reverse=True):
         if datetime.fromisoformat(i["d"]) < now - KEEP:
             continue
         k = re.sub(r"\W+", " ", i["t"].lower())[:90]
-        if k in seen:
+        if k in keys:
             continue
-        seen.add(k)
+        keys.add(k)
         out.append(i)
+    data = {"updated": now.isoformat(), "failed": failed, "items": out[:MAX_ITEMS],
+            "seen": list(seen)[-6000:], "seeded": sorted(seeded)}
     with open("news.json", "w", encoding="utf-8") as fh:
-        json.dump({"updated": now.isoformat(), "failed": failed, "items": out[:MAX_ITEMS]}, fh, ensure_ascii=False)
+        json.dump(data, fh, ensure_ascii=False)
     print(len(out), "items. failed:", failed)
 
 
-main()
+if __name__ == "__main__":
+    main()
