@@ -37,7 +37,7 @@ main{padding-bottom:env(safe-area-inset-bottom,0px)}
 <div id="newbar" hidden></div>
 <main id="list"></main>
 <script>
-const CATS=[["all","هەمووی"],["kurdistan","کوردستان"],["iraq","عێراق"],["world","جیهان"],["analysis","شیکاری"],["official","فەرمی"],["agency","ئاژانس"]];
+const CATS=[["all","هەمووی"],["kurdistan","کوردستان"],["iraq","عێراق"],["world","جیهان"],["analysis","شیکاری"],["official","فەرمی"],["agency","ئاژانس"],["unverified","نەسەلمێنراو"]];
 let items=[],cat="all",last=0;
 try{last=+localStorage.getItem("lv")||0;localStorage.setItem("lv",Date.now())}catch(e){}
 const $=id=>document.getElementById(id);
@@ -45,7 +45,7 @@ function ago(ms){const m=Math.round((Date.now()-ms)/6e4);if(m<1)return"ئێست�
 function tabs(){$("tabs").replaceChildren(...CATS.map(([k,l])=>{const b=document.createElement("button");b.textContent=l;b.setAttribute("aria-pressed",k===cat);b.onclick=()=>{cat=k;tabs();render()};return b}))}
 function render(){
   const s=$("q").value.trim().toLowerCase();
-  const v=items.filter(i=>(cat==="all"||i.c===cat)&&(!s||(i.t+" "+i.s).toLowerCase().includes(s)));
+  const v=items.filter(i=>(cat==="all"?i.c!=="unverified":i.c===cat)&&(!s||(i.t+" "+i.s).toLowerCase().includes(s)));
   const box=$("list");box.replaceChildren();
   if(!v.length){const e=document.createElement("div");e.className="empty";e.textContent="هیچ هەواڵێک نەدۆزرایەوە.";box.append(e);return}
   v.slice(0,300).forEach(i=>{

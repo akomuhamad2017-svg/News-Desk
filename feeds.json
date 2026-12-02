@@ -79,5 +79,15 @@
 {"name":"EFE","cat":"agency","site":"efe.com"},
 {"name":"Kyodo News","cat":"agency","site":"kyodonews.net"},
 {"name":"Yonhap","cat":"agency","site":"yna.co.kr"},
-{"name":"RIA Novosti","cat":"agency","site":"ria.ru"}
+{"name":"RIA Novosti","cat":"agency","site":"ria.ru"},
+
+{"name":"Al Jazeera Breaking (TG)","cat":"world","telegram":"aljazeeraBrk"},
+{"name":"Al Arabiya Breaking (TG)","cat":"world","telegram":"alarabiyaBr"},
+{"name":"Al Hadath (TG)","cat":"world","telegram":"alhdth_now"},
+{"name":"Iraqi 1 News (TG)","cat":"iraq","telegram":"iraqi1_news"},
+{"name":"INA (TG)","cat":"iraq","telegram":"inainaiq"},
+{"name":"Al-Sabaah (TG)","cat":"iraq","telegram":"alsbaahiq"},
+{"name":"Sabreen News (TG)","cat":"unverified","telegram":"SabrenNewss"},
+{"name":"Aja News (TG)","cat":"unverified","telegram":"AjaNews"},
+{"name":"Sepah Cyber (TG)","cat":"unverified","telegram":"sepahcybery"}
 ]
