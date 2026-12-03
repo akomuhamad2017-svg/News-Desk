@@ -13,7 +13,6 @@
 {"name":"Hawlati","cat":"kurdistan","site":"hawlati.co","lang":"ar"},
 {"name":"PUKmedia","cat":"kurdistan","site":"pukmedia.com","lang":"ar"},
 {"name":"Peregraf","cat":"kurdistan","site":"peregraf.net","lang":"ar"},
-
 {"name":"Shafaq News","cat":"iraq","site":"shafaq.com","lang":"ar"},
 {"name":"Iraqi News","cat":"iraq","site":"iraqinews.com"},
 {"name":"Al-Sumaria","cat":"iraq","site":"alsumaria.tv","lang":"ar"},
@@ -23,7 +22,6 @@
 {"name":"Baghdad Today","cat":"iraq","site":"baghdadtoday.news","lang":"ar"},
 {"name":"NAS News","cat":"iraq","site":"nasnews.com","lang":"ar"},
 {"name":"Rudaw English","cat":"iraq","site":"rudaw.net/english"},
-
 {"name":"Reuters","cat":"world","site":"reuters.com"},
 {"name":"AP","cat":"world","site":"apnews.com"},
 {"name":"BBC News","cat":"world","rss":"http://feeds.bbci.co.uk/news/world/rss.xml","site":"bbc.com"},
@@ -40,7 +38,6 @@
 {"name":"Bloomberg","cat":"world","site":"bloomberg.com"},
 {"name":"Financial Times","cat":"world","site":"ft.com"},
 {"name":"Politico","cat":"world","rss":"https://www.politico.com/rss/politicopicks.xml","site":"politico.com"},
-
 {"name":"Foreign Affairs","cat":"analysis","rss":"https://www.foreignaffairs.com/rss.xml","site":"foreignaffairs.com"},
 {"name":"Foreign Policy","cat":"analysis","rss":"https://foreignpolicy.com/feed/","site":"foreignpolicy.com"},
 {"name":"The Economist","cat":"analysis","site":"economist.com"},
@@ -55,7 +52,6 @@
 {"name":"Al-Monitor","cat":"analysis","rss":"https://www.al-monitor.com/rss","site":"al-monitor.com"},
 {"name":"Middle East Eye","cat":"analysis","rss":"https://www.middleeasteye.net/rss","site":"middleeasteye.net"},
 {"name":"The New Arab","cat":"analysis","site":"newarab.com"},
-
 {"name":"KRG","cat":"official","site":"gov.krd"},
 {"name":"Iraqi PM Office","cat":"official","site":"pmo.iq"},
 {"name":"Iraqi Presidency","cat":"official","site":"presidency.iq"},
@@ -69,7 +65,6 @@
 {"name":"UK Government","cat":"official","site":"gov.uk"},
 {"name":"Iran MFA","cat":"official","site":"mfa.ir"},
 {"name":"Turkey MFA","cat":"official","site":"mfa.gov.tr"},
-
 {"name":"Anadolu","cat":"agency","rss":"https://www.aa.com.tr/en/rss/default?cat=world","site":"aa.com.tr"},
 {"name":"TASS","cat":"agency","site":"tass.com"},
 {"name":"Xinhua","cat":"agency","site":"xinhuanet.com"},
@@ -80,14 +75,15 @@
 {"name":"Kyodo News","cat":"agency","site":"kyodonews.net"},
 {"name":"Yonhap","cat":"agency","site":"yna.co.kr"},
 {"name":"RIA Novosti","cat":"agency","site":"ria.ru"},
-
-{"name":"Al Jazeera Breaking (TG)","cat":"world","telegram":"aljazeeraBrk"},
-{"name":"Al Arabiya Breaking (TG)","cat":"world","telegram":"alarabiyaBr"},
-{"name":"Al Hadath (TG)","cat":"world","telegram":"alhdth_now"},
-{"name":"Iraqi 1 News (TG)","cat":"iraq","telegram":"iraqi1_news"},
-{"name":"INA (TG)","cat":"iraq","telegram":"inainaiq"},
-{"name":"Al-Sabaah (TG)","cat":"iraq","telegram":"alsbaahiq"},
-{"name":"Sabreen News (TG)","cat":"unverified","telegram":"SabrenNewss"},
-{"name":"Aja News (TG)","cat":"unverified","telegram":"AjaNews"},
-{"name":"Sepah Cyber (TG)","cat":"unverified","telegram":"sepahcybery"}
+{"name":"Rudaw (TG)","cat":"telegram","sub":"kurdistan","telegram":"rudawdigital"},
+{"name":"Kurdistan24 English (TG)","cat":"telegram","sub":"kurdistan","telegram":"kurdistan24english"},
+{"name":"Iraqi 1 News (TG)","cat":"telegram","sub":"iraq","telegram":"iraqi1_news"},
+{"name":"INA (TG)","cat":"telegram","sub":"iraq","telegram":"inainaiq"},
+{"name":"Al-Sabaah (TG)","cat":"telegram","sub":"iraq","telegram":"alsbaahiq"},
+{"name":"Al Jazeera Breaking (TG)","cat":"telegram","sub":"world","telegram":"aljazeeraBrk"},
+{"name":"Al Arabiya Breaking (TG)","cat":"telegram","sub":"world","telegram":"alarabiyaBr"},
+{"name":"Al Hadath (TG)","cat":"telegram","sub":"world","telegram":"alhdth_now"},
+{"name":"Sabreen News (Iran, TG)","cat":"telegram","sub":"world","telegram":"SabrenNewss"},
+{"name":"Aja News (TG)","cat":"telegram","sub":"world","telegram":"AjaNews"},
+{"name":"Sepah Cyber (Iran, TG)","cat":"telegram","sub":"world","telegram":"sepahcybery"}
 ]

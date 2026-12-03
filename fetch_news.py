@@ -89,15 +89,15 @@ def scrape(base, page):
 
 def discover(site):
     base = "https://" + site.split("/")[0]
-    page, urls = "", []
+    page, urls, herr = "", [], ""
     try:
         page = get(base).decode("utf-8", "ignore")
         for m in re.finditer(r'<link[^>]+type=["\']application/(?:rss|atom)\+xml["\'][^>]*>', page, re.I):
             h = re.search(r'href=["\']([^"\']+)', m.group(0))
             if h:
                 urls.append(urllib.parse.urljoin(base, html.unescape(h.group(1))))
-    except Exception:
-        pass
+    except Exception as e:
+        herr = str(e)[:50]
     urls += [base + p for p in COMMON]
     for u in urls[:8]:
         try:
@@ -106,7 +106,9 @@ def discover(site):
                 return r, False
         except Exception:
             pass
-    return (scrape(base, page) if page else []), True
+    if not page:
+        raise Exception("home: " + herr)
+    return scrape(base, page), True
 
 
 def load(f):
@@ -121,14 +123,16 @@ def load(f):
         url = f"https://news.google.com/rss/search?q={q}&hl={h}&gl={g}&ceid={c}"
         tries.append(lambda: (parse_xml(get(url), True), False))
         tries.append(lambda: discover(f["site"]))
+    errs = []
     for t in tries:
         try:
             r, scraped = t()
             if r:
-                return f, r, scraped
-        except Exception:
-            pass
-    return f, None, False
+                return f, r, scraped, errs
+            errs.append("empty")
+        except Exception as e:
+            errs.append(str(e)[:50])
+    return f, None, False, errs
 
 
 def main():
@@ -143,11 +147,12 @@ def main():
     items = {i["u"]: i for i in old.get("items", [])}
     seen = dict.fromkeys(old.get("seen", []))
     seeded = set(old.get("seeded", []))
-    failed = []
+    failed, reasons = [], {}
     with ThreadPoolExecutor(12) as ex:
-        for f, res, scraped in ex.map(load, feeds):
+        for f, res, scraped, errs in ex.map(load, feeds):
             if not res:
                 failed.append(f["name"])
+                reasons[f["name"]] = " | ".join(errs)
                 continue
             first = f["name"] not in seeded
             if scraped:
@@ -163,7 +168,7 @@ def main():
                         continue
                     dt = now
                 dt = min(dt or now, now)
-                items[link] = {"t": title, "u": link, "s": f["name"], "c": f["cat"], "d": dt.isoformat()}
+                items[link] = {"t": title, "u": link, "s": f["name"], "c": f["cat"], "x": f.get("sub", ""), "d": dt.isoformat()}
     out, keys = [], set()
     for i in sorted(items.values(), key=lambda x: datetime.fromisoformat(x["d"]), reverse=True):
         if datetime.fromisoformat(i["d"]) < now - KEEP:
@@ -173,7 +178,7 @@ def main():
             continue
         keys.add(k)
         out.append(i)
-    data = {"updated": now.isoformat(), "failed": failed, "items": out[:MAX_ITEMS],
+    data = {"updated": now.isoformat(), "failed": failed, "errors": reasons, "items": out[:MAX_ITEMS],
             "seen": list(seen)[-6000:], "seeded": sorted(seeded)}
     with open("news.json", "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False)
