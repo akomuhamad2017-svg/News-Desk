@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مێزی هەواڵ</title>
+<style>
+:root{--bg:#eceff3;--panel:#fff;--ink:#14202b;--mute:#5d6b78;--line:#d8dee5;--acc:#0b5d7a;--new:#c4372b;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f151b;--panel:#17202a;--ink:#e8edf1;--mute:#93a1ad;--line:#27323d;--acc:#5bb4d3;--new:#ff7a6b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Naskh Arabic","Noto Sans Arabic",Tahoma,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 0}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h1{margin:0;font-size:20px}
+#stat{font-size:12px;color:var(--mute)}
+#q{width:100%;margin:8px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px}
+nav[hidden]{display:none}
+#subs button{font-size:14px;padding:4px 10px}
+nav button{flex:none;border:0;background:none;color:var(--mute);font:inherit;font-size:15px;padding:6px 12px;border-bottom:3px solid transparent;cursor:pointer}
+nav button[aria-pressed=true]{color:var(--acc);border-bottom-color:var(--acc);font-weight:700}
+#newbar{padding:8px 14px;font-size:14px;color:var(--new);background:var(--panel);border-bottom:1px solid var(--line)}
+.it{padding:12px 14px;background:var(--panel);border-bottom:1px solid var(--line);border-inline-start:4px solid transparent}
+.it.new{border-inline-start-color:var(--new)}
+.lnk{display:block;color:inherit;text-decoration:none}
+.lnk:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.it.ok{opacity:.6}
+.vb{margin-top:8px;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:13px;padding:4px 12px;border-radius:14px;cursor:pointer}
+.it.ok .vb{color:#1a7f37;border-color:#1a7f37;font-weight:700}
+.meta{display:flex;gap:10px;font-size:13px;color:var(--mute)}
+.src{color:var(--acc);font-weight:700}
+.tt{font-size:17px;font-weight:600;line-height:1.55;margin-top:2px;text-align:start;max-width:70ch}
+.empty{padding:32px 16px;color:var(--mute);text-align:center}
+main{padding-bottom:env(safe-area-inset-bottom,0px)}
+.vl{margin-top:8px;font-size:13px;color:#1a7f37;font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vl button{border:0;background:none;color:var(--mute);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
+.vf{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.vf input{flex:1 1 100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
+.vf button{border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:13px;padding:4px 12px;border-radius:14px;cursor:pointer}
+.vf .go{background:var(--acc);color:var(--bg);border-color:var(--acc);font-weight:700}
+.vf .chip{color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>مێزی هەواڵ</h1><span id="stat">دەخوێنرێتەوە…</span></div>
+  <input id="q" type="search" placeholder="گەڕان لە ناونیشان و سەرچاوە">
+  <nav id="tabs"></nav>
+  <nav id="subs" hidden></nav>
+</header>
+<div id="newbar" hidden></div>
+<main id="list"></main>
+<script>
+const SUSPECT_MIN=120; // دوای چەند خولەک بێ پشتڕاستکردنەوە بچێتە تابی گومانلێکراو
+const CATS=[["all","هەمووی"],["kurdistan","کوردستان"],["iraq","عێراق"],["world","جیهان"],["analysis","شیکاری"],["official","فەرمی"],["agency","ئاژانس"],["telegram","چەناڵەکانی تێلێگرام"],["suspect","گومانلێکراوەکان"]];
+const SUBS=[["","هەمووی"],["kurdistan","ناوخۆ"],["iraq","عێراق"],["world","جیهان"],["unv","پشتڕاستنەکراو"]];
+let items=[],cat="all",sub="",last=0,open=null;
+try{last=+localStorage.getItem("lv")||0;localStorage.setItem("lv",Date.now())}catch(e){}
+let ok={},srcs=[];
+try{ok=JSON.parse(localStorage.getItem("ok")||"{}");for(const k in ok){const t=typeof ok[k]==="object"?ok[k].t:ok[k];if(Date.now()-t>432e6)delete ok[k]}}catch(e){ok={}}
+try{srcs=JSON.parse(localStorage.getItem("srcs")||"[]")}catch(e){srcs=[]}
+const save=()=>{try{localStorage.setItem("ok",JSON.stringify(ok));localStorage.setItem("srcs",JSON.stringify(srcs.slice(0,12)))}catch(e){}};
+const rec=u=>{const v=ok[u];return v?(typeof v==="object"?v:{t:v,by:""}):null};
+const suspect=i=>i.c==="telegram"&&!rec(i.u)&&Date.now()-i.ms>SUSPECT_MIN*6e4;
+const $=id=>document.getElementById(id);
+const mk=(txt,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=txt;b.onclick=fn;return b};
+function ago(ms){const m=Math.round((Date.now()-ms)/6e4);if(m<1)return"ئێستا";if(m<60)return m+" خولەک لەمەوپێش";const h=Math.floor(m/60);if(h<24)return h+" کاتژمێر لەمەوپێش";return new Date(ms).toLocaleDateString("en-GB")}
+function tabs(){
+  const n=items.filter(suspect).length;
+  $("tabs").replaceChildren(...CATS.map(([k,l])=>{const b=document.createElement("button");b.textContent=l+(k==="suspect"&&n?" ("+n+")":"");b.setAttribute("aria-pressed",k===cat);b.onclick=()=>{cat=k;sub="";open=null;tabs();render()};return b}));
+  subs();
+}
+function subs(){const n=$("subs");n.hidden=cat!=="telegram";n.replaceChildren(...SUBS.map(([k,l])=>{const b=document.createElement("button");b.textContent=l;b.setAttribute("aria-pressed",k===sub);b.onclick=()=>{sub=k;subs();render()};return b}))}
+function pass(i){
+  if(cat==="all")return i.c!=="telegram";
+  if(cat==="suspect")return suspect(i);
+  if(cat==="telegram")return i.c==="telegram"&&!suspect(i)&&(!sub||(sub==="unv"?!rec(i.u):i.x===sub));
+  return i.c===cat;
+}
+function verifyBox(i,w){
+  const r=rec(i.u);
+  if(r){
+    const d=document.createElement("div");d.className="vl";
+    const s=document.createElement("span");s.textContent="✓ پشتڕاستکراوەتەوە"+(r.by?" لەلایەن: "+r.by:"");
+    d.append(s,mk("هەڵوەشاندنەوە","",()=>{delete ok[i.u];save();tabs();render()}));
+    w.classList.add("ok");w.append(d);return;
+  }
+  if(open!==i.u){w.append(mk("پشتڕاستکراوەتەوە؟","vb",()=>{open=i.u;render()}));return}
+  const f=document.createElement("div");f.className="vf";
+  const inp=document.createElement("input");inp.dir="auto";inp.placeholder="لەلایەن کێوە پشتڕاستکراوەتەوە؟";
+  const go=()=>{const by=inp.value.trim();if(!by){inp.focus();return}ok[i.u]={t:Date.now(),by};srcs=[by,...srcs.filter(x=>x!==by)];open=null;save();tabs();render()};
+  inp.onkeydown=e=>{if(e.key==="Enter")go()};
+  f.append(inp,mk("پاشەکەوت","go",go),mk("پاشگەز","",()=>{open=null;render()}));
+  srcs.slice(0,6).forEach(s=>f.append(mk(s,"chip",()=>{inp.value=s;inp.focus()})));
+  w.append(f);setTimeout(()=>inp.focus(),0);
+}
+function render(){
+  const s=$("q").value.trim().toLowerCase();
+  const v=items.filter(i=>pass(i)&&(!s||(i.t+" "+i.s).toLowerCase().includes(s)));
+  const box=$("list");box.replaceChildren();
+  if(!v.length){const e=document.createElement("div");e.className="empty";e.textContent=cat==="suspect"?"هیچ هەواڵێکی گومانلێکراو نییە.":"هیچ هەواڵێک نەدۆزرایەوە.";box.append(e);return}
+  v.slice(0,300).forEach(i=>{
+    const w=document.createElement("div");w.className="it"+(last&&i.ms>last?" new":"");
+    const a=document.createElement("a");a.className="lnk";a.href=i.u;a.target="_blank";a.rel="noopener";
+    const m=document.createElement("div");m.className="meta";
+    const s1=document.createElement("span");s1.className="src";s1.textContent=i.s;
+    const s2=document.createElement("span");s2.textContent=ago(i.ms);m.append(s1,s2);
+    const t=document.createElement("div");t.className="tt";t.dir="auto";t.textContent=i.t;
+    a.append(m,t);w.append(a);
+    if(i.c==="telegram")verifyBox(i,w);
+    box.append(w);
+  });
+}
+async function load(){
+  try{
+    const j=await (await fetch("news.json?"+Date.now())).json();
+    items=j.items.map(i=>({...i,ms:Date.parse(i.d)}));
+    $("stat").textContent="نوێکرایەوە "+ago(Date.parse(j.updated));
+    const n=last?items.filter(i=>i.ms>last).length:0;
+    $("newbar").hidden=!n;$("newbar").textContent=n+" هەواڵی نوێ لە دوا سەردانتەوە";
+    tabs();if(!open)render();
+  }catch(e){$("stat").textContent="خوێندنەوە سەرکەوتوو نەبوو"}
+}
+$("q").oninput=render;tabs();load();setInterval(load,180000);
+</script>
+</body>
+</html>
